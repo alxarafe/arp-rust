@@ -1,3 +1,6 @@
 **
 !Dockerfile.dev
 !rust-toolchain.toml
+!contract.ref
+!scripts/
+!scripts/contract-python-constraints.txt

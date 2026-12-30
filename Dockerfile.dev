@@ -2,4 +2,18 @@ FROM rust@sha256:2c873f08f668851095c2df73442a1a3097ba696d5a3ad46b05b52b69cf6b2e1
 
 COPY rust-toolchain.toml /tmp/arp-toolchain/rust-toolchain.toml
 RUN cd /tmp/arp-toolchain && rustup show && cargo fmt --version && cargo clippy --version
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+COPY contract.ref scripts/contract-python-constraints.txt /opt/arp-validation/
+RUN set -eu; \
+    git init -q /tmp/arp-contract; \
+    git -C /tmp/arp-contract fetch --depth=1 https://github.com/alxarafe/arp-contract.git \
+        "$(cat /opt/arp-validation/contract.ref)"; \
+    git -C /tmp/arp-contract show FETCH_HEAD:tools/requirements.txt > /opt/arp-validation/requirements.txt; \
+    rm -rf /tmp/arp-contract; \
+    python3 -m venv /opt/arp-validation/venv; \
+    /opt/arp-validation/venv/bin/python -m pip --isolated install --no-cache-dir \
+        --disable-pip-version-check -r /opt/arp-validation/requirements.txt \
+        -c /opt/arp-validation/contract-python-constraints.txt; \
+    /opt/arp-validation/venv/bin/python -m pip check
 WORKDIR /workspace

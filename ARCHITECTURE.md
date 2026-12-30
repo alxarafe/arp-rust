@@ -41,14 +41,15 @@ Cargo.lock is versioned; builds use locked dependency resolution.
 
 `contract.ref` pins the dictionary contract baseline shared by Java and .NET.
 The external checkout must match the pin and contain no local changes or extra files.
-`scripts/check-contract.sh` runs the original normative checks using Git and Python 3.
+`scripts/check-contract.sh` runs the original normative checks using host Git and an isolated Python environment in Docker.
+Direct requirements come from the pinned contract; transitive versions are constrained locally.
 It does not establish Rust runtime conformance. No contract files are copied into the workspace.
 LIST/GET and write pins will be introduced only when their capabilities are addressed.
 
 ## Continuous integration
 
-`bin/check` coordinates offline Docker workspace checks and host documentation and
-contract checks. GitHub Actions prepares the same inputs and invokes this entry point.
+`bin/check` coordinates offline Docker workspace, documentation and contract checks.
+Git integrity checks remain on the host. GitHub Actions prepares the same inputs and invokes this entry point.
 The hosted runner is not a hermetic environment.
 
 ## Pending decisions

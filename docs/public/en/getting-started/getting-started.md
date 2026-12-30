@@ -7,7 +7,7 @@ There is no executable runtime or published package yet.
 
 ## Prerequisites and installation
 
-Git and network access are required to obtain the source. Docker is required for the development toolchain; no host Rust installation or database is required.
+Git and network access are required to obtain the source. Docker is required for the development toolchain; no host Rust or Python installation or database is required.
 
 ```bash
 git clone https://github.com/alxarafe/arp-rust.git

@@ -26,10 +26,22 @@ if [[ -n "$(git -C "$contract_root" status --porcelain --untracked-files=all --i
 fi
 
 echo "Contract revision: $actual_ref"
+image="${ARP_RUST_IMAGE:-arp-rust-dev:1.101.0}"
+docker run --rm --pull=never --network none --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+    -v "$library_root:/workspace:ro" -v "$contract_root:/contract:ro" \
+    -w /contract "$image" sh -ec '
+    cmp /workspace/contract.ref /opt/arp-validation/contract.ref
+    cmp /workspace/scripts/contract-python-constraints.txt /opt/arp-validation/contract-python-constraints.txt
+    cmp tools/requirements.txt /opt/arp-validation/requirements.txt
+    python=/opt/arp-validation/venv/bin/python
+    "$python" --version
+    "$python" -m pip check
+    "$python" -m pip freeze
+    "$python" tools/check_contract.py
+    "$python" -m unittest discover -s tests -v
+'
 cd -- "$contract_root"
-export PYTHONDONTWRITEBYTECODE=1
-python3 tools/check_contract.py
-python3 -m unittest discover -s tests -v
 if [[ "$(git rev-parse HEAD)" != "$expected_ref" ||
     -n "$(git status --porcelain --untracked-files=all --ignored)" ]]; then
     echo "Contract checkout changed during validation" >&2
