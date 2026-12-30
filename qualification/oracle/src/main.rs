@@ -262,5 +262,76 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("PASS: native {name}");
     }
 
+    let cursor = conn.query("select payload from native_long where id = :1", &[&1_i32])?;
+    assert_eq!(cursor.columns()[0].db_type(), oracledb::DB_TYPE_LONG);
+    drop(cursor);
+
+    let row = conn.query_row("select payload from native_long where id = :1", &[&1_i32])?;
+    let payload: String = row.get(0)?;
+    assert_eq!(
+        payload,
+        format!("{}{}END", "A".repeat(16000), "B".repeat(16000))
+    );
+    let row = conn.query_row("select payload from native_long where id = :1", &[&2_i32])?;
+    assert_eq!(row.get::<Option<String>>(0)?, None);
+    println!("PASS: LONG exact 32003-byte payload and NULL");
+
+    let expressions = [
+        ("AMOUNT", "7"),
+        ("STAMP", "SYSDATE"),
+        ("DOUBLED", "AMOUNT*2"),
+    ];
+    for (column, expected) in expressions {
+        let row = conn.query_row(
+            "select data_default, default_length from user_tab_cols \
+                where table_name = :1 and column_name = :2",
+            &[&"NATIVE_FACTS", &column],
+        )?;
+        let expression: String = row.get(0)?;
+        let length: i32 = row.get(1)?;
+        assert_eq!(expression.len(), usize::try_from(length)?);
+        let normalized = expression
+            .replace([' ', '\n', '\r', '\t', '"'], "")
+            .to_uppercase();
+        assert_eq!(normalized, expected, "{column}");
+        println!("PASS: native default {column}: {expression:?} ({length} bytes)");
+    }
+    let row = conn.query_row(
+        "select data_default from user_tab_cols where table_name = :1 and column_name = :2",
+        &[&"NATIVE_FACTS", &"BYTE_LABEL"],
+    )?;
+    assert_eq!(row.get::<Option<String>>(0)?, None);
+
+    for (sql, name, expected) in [
+        (
+            "select search_condition from user_constraints where constraint_name = :1",
+            "NATIVE_CK",
+            "AMOUNT>=0",
+        ),
+        (
+            "select column_expression from user_ind_expressions where index_name = :1 and column_position = 1",
+            "NATIVE_EXPR",
+            "LOWER(BYTE_LABEL)",
+        ),
+    ] {
+        let row = conn.query_row(sql, &[&name])?;
+        let expression: String = row.get(0)?;
+        let normalized = expression
+            .replace([' ', '\n', '\r', '\t', '"'], "")
+            .to_uppercase();
+        assert_eq!(normalized, expected, "{name}");
+        println!("PASS: native expression {name}: {expression:?}");
+    }
+    let row = conn.query_row(
+        "select high_value, high_value_length from user_tab_partitions \
+            where table_name = :1 and partition_name = :2",
+        &[&"NATIVE_PARTITION", &"P_FUTURE"],
+    )?;
+    let boundary: String = row.get(0)?;
+    let length: i32 = row.get(1)?;
+    assert_eq!(boundary.len(), usize::try_from(length)?);
+    assert_eq!(boundary.trim(), "MAXVALUE");
+    println!("PASS: native partition boundary {boundary:?}");
+
     Ok(())
 }

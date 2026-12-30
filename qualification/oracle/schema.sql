@@ -45,4 +45,14 @@ CREATE TABLE arp_qualification.native_partition (id NUMBER, stamp DATE)
         PARTITION p_old VALUES LESS THAN (DATE '2027-01-01'),
         PARTITION p_future VALUES LESS THAN (MAXVALUE)
     );
+CREATE TABLE arp_qualification.native_long (id NUMBER PRIMARY KEY, payload LONG);
+DECLARE
+    payload VARCHAR2(32767);
+BEGIN
+    payload := RPAD('A', 16000, 'A') || RPAD('B', 16000, 'B') || 'END';
+    INSERT INTO arp_qualification.native_long VALUES (1, payload);
+    INSERT INTO arp_qualification.native_long VALUES (2, NULL);
+    COMMIT;
+END;
+/
 EXIT SUCCESS
