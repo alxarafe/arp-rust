@@ -1,0 +1,9 @@
+# ARP for Rust
+
+> Foundation-stage independent ARP implementation; no executable runtime yet.
+
+- [README](README.md)
+- [Development rules](AGENTS.md)
+- [Architecture](ARCHITECTURE.md)
+- [Documentation index](docs/README.md)
+- [Normative contract](https://github.com/alxarafe/arp-contract)
