@@ -45,6 +45,12 @@ The external checkout must match the pin and contain no local changes or extra f
 It does not establish Rust runtime conformance. No contract files are copied into the workspace.
 LIST/GET and write pins will be introduced only when their capabilities are addressed.
 
+## Continuous integration
+
+`bin/check` coordinates offline Docker workspace checks and host documentation and
+contract checks. GitHub Actions prepares the same inputs and invokes this entry point.
+The hosted runner is not a hermetic environment.
+
 ## Pending decisions
 
-Further crate boundaries, additional contract pins, Oracle driver, database image and CI are to be qualified in subsequent changes.
+Further crate boundaries, additional contract pins, Oracle driver and database image are to be qualified in subsequent changes.

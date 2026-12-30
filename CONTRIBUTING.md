@@ -10,5 +10,6 @@ Use the independent ARP contract for semantic conformance. Prefer reproducible D
 validation and locked dependencies when the toolchain is introduced. Keep integration
 resources isolated and report the exact verification scope and limitations.
 
-The foundation currently has no executable tests. Do not claim runtime conformance or
+Run `bin/check` as described in [quality and conformance](docs/qa/README.md).
+The foundation currently has no Rust semantic tests. Do not claim runtime conformance or
 publish packages as part of documentation changes.
