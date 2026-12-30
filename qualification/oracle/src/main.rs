@@ -1,3 +1,5 @@
+mod discovery;
+
 use oracledb::{Config, OracleNumber};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -332,6 +334,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(boundary.len(), usize::try_from(length)?);
     assert_eq!(boundary.trim(), "MAXVALUE");
     println!("PASS: native partition boundary {boundary:?}");
+
+    discovery::export(&conn, &actual_user, &actual_pdb)?;
 
     Ok(())
 }

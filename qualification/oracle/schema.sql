@@ -33,6 +33,7 @@ CREATE TABLE arp_qualification.native_facts (
     CONSTRAINT native_ck CHECK (amount >= 0) ENABLE NOVALIDATE,
     CONSTRAINT native_disabled CHECK (amount < 1000) DISABLE NOVALIDATE
 );
+ALTER TABLE arp_qualification.native_facts MODIFY CONSTRAINT native_ck RELY;
 COMMENT ON TABLE arp_qualification.native_facts IS 'Native qualification';
 COMMENT ON COLUMN arp_qualification.native_facts.char_label IS 'Character length';
 CREATE INDEX arp_qualification.native_ix ON arp_qualification.native_facts (char_label DESC, amount) INVISIBLE;

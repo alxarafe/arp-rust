@@ -15,6 +15,7 @@ cleanup() {
     echo '=== CLEANUP ==='
     if [[ ${created_container:-0} == 1 ]]; then docker rm -fv "$CONTAINER" || status=1; fi
     if [[ ${created_network:-0} == 1 ]]; then docker network rm "$NETWORK" || status=1; fi
+    if [[ -n ${TEMP_OUTPUT:-} ]]; then rm -f -- "$TEMP_OUTPUT" || status=1; fi
     rm -rf -- "$WORK" || status=1
     exit "$status"
 }
@@ -24,7 +25,7 @@ git diff --check
 git status -sb
 docker image inspect "$IMAGE" "$RUST_IMAGE" --format '{{.Id}}'
 cp -R qualification/oracle/. "$WORK/"
-mkdir "$WORK/cargo"
+mkdir "$WORK/cargo" "$WORK/output"
 run_rust() {
     docker run --rm --pull=never --user "$(id -u):$(id -g)" \
         -e HOME=/tmp -e CARGO_HOME=/qualification/cargo \
@@ -65,7 +66,15 @@ export ARP_ORACLE_USER=ARP_QUALIFICATION ARP_ORACLE_PASSWORD="$USER_PASSWORD"
 export ARP_ORACLE_ADDRESS=oracle:1521/FREEPDB1
 docker run --rm --pull=never --network "$NETWORK" --user "$(id -u):$(id -g)" \
     -e HOME=/tmp -e ARP_ORACLE_USER -e ARP_ORACLE_PASSWORD -e ARP_ORACLE_ADDRESS \
-    -v "$WORK:/qualification:ro" -w /qualification "$RUST_IMAGE" \
+    -v "$WORK:/qualification:ro" -v "$WORK/output:/output" \
+    -w /qualification "$RUST_IMAGE" \
     ./target/debug/arp-oracle-qualification
 git diff --check
+# Publish only after all qualification assertions succeed.
+mkdir -p "$ROOT/test-output/oracle"
+OUTPUT="$ROOT/test-output/oracle"
+TEMP_OUTPUT="$(mktemp "$OUTPUT/.informative.XXXXXX")"
+cp "$WORK/output/informative.json" "$TEMP_OUTPUT"
+mv -f -- "$TEMP_OUTPUT" "$OUTPUT/informative.json"
+echo "Informative metadata: $OUTPUT/informative.json"
 echo 'PASS: Oracle qualification assertions (cleanup follows)'
