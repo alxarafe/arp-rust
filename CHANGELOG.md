@@ -5,3 +5,4 @@
 - Establish repository governance, bilingual introductory documentation and proposed architecture.
 - Define independent core and provider responsibilities without introducing runtime dependencies.
 - Pin the Rust development toolchain and Docker base image.
+- Establish the virtual Cargo workspace and dependency-free core foundation.

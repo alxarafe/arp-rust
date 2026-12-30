@@ -33,5 +33,14 @@ docker run --rm arp-rust-dev:1.101.0 cargo fmt --version
 docker run --rm arp-rust-dev:1.101.0 cargo clippy --version
 ```
 
-Todavía no hay una compilación Cargo ni una API de aplicación disponible. Consulta la
+Compila y comprueba el workspace inicial del núcleo (sin dependencias externas):
+
+```bash
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp -e CARGO_HOME=/tmp/cargo \
+    -v "$PWD:/workspace" -w /workspace \
+    arp-rust-dev:1.101.0 cargo test --workspace --locked --offline
+```
+
+Todavía no se ha implementado una API de aplicación. Consulta la
 [propuesta de arquitectura (English)](../../../../ARCHITECTURE.md).

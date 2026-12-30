@@ -33,5 +33,14 @@ docker run --rm arp-rust-dev:1.101.0 cargo fmt --version
 docker run --rm arp-rust-dev:1.101.0 cargo clippy --version
 ```
 
-There is no Cargo build or application API to invoke yet. See the
-[architecture proposal](../../../../ARCHITECTURE.md) for the planned boundaries.
+Build and test the initial core workspace (no external dependencies):
+
+```bash
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp -e CARGO_HOME=/tmp/cargo \
+    -v "$PWD:/workspace" -w /workspace \
+    arp-rust-dev:1.101.0 cargo test --workspace --locked --offline
+```
+
+No application API is implemented yet. See the
+[architecture proposal](../../../../ARCHITECTURE.md).

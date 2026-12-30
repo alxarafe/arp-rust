@@ -12,7 +12,8 @@ not redefine those semantics or assume parity with PHP, Java or .NET.
 - Applications: composition, configuration and transport.
 - Qualification: reproducible native evidence and shared contract conformance cases.
 
-These are responsibility boundaries, not yet a fixed crate layout. The core must not require
+The initial virtual Cargo workspace contains only `crates/arp-core`.
+The provider and application crate layout remains open. The core must not require
 Oracle libraries or a running database. Provider dependencies must be isolated from ordinary
 core builds.
 
@@ -32,9 +33,10 @@ physical contract.
 
 Rust 1.101.0 and the Debian 12 base image are pinned. The planned workspace uses
 edition 2024. The development image adds rustfmt and Clippy from the pinned toolchain.
-Cargo builds and dependency locking will be introduced with the workspace.
+The workspace uses resolver 3, edition 2024 and an initial minimum Rust version of 1.101.
+The unpublished core has no external dependencies and forbids unsafe code through workspace lints.
+Cargo.lock is versioned; builds use locked dependency resolution.
 
 ## Pending decisions
 
-Cargo workspace boundaries, contract pins, Oracle driver, database image,
-dependency locks and CI are to be qualified in subsequent changes.
+Further crate boundaries, contract pins, Oracle driver, database image and CI are to be qualified in subsequent changes.
