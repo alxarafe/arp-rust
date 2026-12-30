@@ -98,11 +98,11 @@ fn quoted(output: &mut String, value: &str) {
     output.push('"');
 }
 
-pub fn export(
+fn observe(
     conn: &Connection,
     schema: &str,
     pdb: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<String, Box<dyn std::error::Error>> {
     let mut output = String::from("{\n  \"source\": {\"engine\": \"oracle\", \"version\": ");
     quoted(&mut output, &conn.version()?.to_string());
     output.push_str(", \"schema\": ");
@@ -149,6 +149,30 @@ pub fn export(
         println!("PASS: informative {group}: {count} rows");
     }
     output.push_str("\n}\n");
-    std::fs::write("/output/informative.json", output)?;
+    Ok(output)
+}
+
+pub fn export(
+    conn: &Connection,
+    schema: &str,
+    pdb: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let first = observe(conn, schema, pdb)?;
+    let second = observe(conn, schema, pdb)?;
+    assert_eq!(first, second, "catalog observations differ");
+    println!("PASS: repeated native observation is byte-identical");
+    std::fs::write("/output/informative.json", first)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quoted;
+
+    #[test]
+    fn json_escaping() {
+        let mut output = String::new();
+        quoted(&mut output, "\"\\\n\r\t\0\u{001f}ñ日😀");
+        assert_eq!(output, r#""\"\\\u000a\u000d\u0009\u0000\u001fñ日😀""#);
+    }
 }

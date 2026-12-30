@@ -3,6 +3,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 IMAGE='container-registry.oracle.com/database/free@sha256:f5a1791bf5628fd1a97e07584ff5ac5537da5021c23e70f5083f48c8fcd6476e'
 RUST_IMAGE="${ARP_RUST_IMAGE:-arp-rust-dev:1.101.0}"
+OUTPUT="$ROOT/test-output/oracle"
+mkdir -p "$OUTPUT"
+exec 9>"$OUTPUT/.qualification.lock"
+flock -n 9 || { echo 'FAIL: Oracle qualification already running'; exit 1; }
+rm -f -- "$OUTPUT/informative.json"
 WORK="$(mktemp -d /tmp/arp-oracle.XXXXXX)"
 TOKEN="$(cat /proc/sys/kernel/random/uuid)"
 NETWORK="arp-oracle-net-$TOKEN"
@@ -15,8 +20,11 @@ cleanup() {
     echo '=== CLEANUP ==='
     if [[ ${created_container:-0} == 1 ]]; then docker rm -fv "$CONTAINER" || status=1; fi
     if [[ ${created_network:-0} == 1 ]]; then docker network rm "$NETWORK" || status=1; fi
-    if [[ -n ${TEMP_OUTPUT:-} ]]; then rm -f -- "$TEMP_OUTPUT" || status=1; fi
     rm -rf -- "$WORK" || status=1
+    if [[ $status == 0 && -n ${TEMP_OUTPUT:-} ]]; then
+        mv -f -- "$TEMP_OUTPUT" "$OUTPUT/informative.json" || status=1
+    fi
+    if [[ -n ${TEMP_OUTPUT:-} ]]; then rm -f -- "$TEMP_OUTPUT" || status=1; fi
     exit "$status"
 }
 trap cleanup EXIT
@@ -38,6 +46,7 @@ run_rust --network none "$RUST_IMAGE" sh -ec '
     rustc --version
     cargo fmt -- --check
     cargo build --locked --offline
+    cargo test --locked --offline
     cargo clippy --locked --offline -- -D warnings
 '
 echo '=== ISOLATED ORACLE ==='
@@ -69,12 +78,10 @@ docker run --rm --pull=never --network "$NETWORK" --user "$(id -u):$(id -g)" \
     -v "$WORK:/qualification:ro" -v "$WORK/output:/output" \
     -w /qualification "$RUST_IMAGE" \
     ./target/debug/arp-oracle-qualification
+run_rust --network none "$RUST_IMAGE" python3 /qualification/check-informative.py /qualification/output/informative.json
 git diff --check
 # Publish only after all qualification assertions succeed.
-mkdir -p "$ROOT/test-output/oracle"
-OUTPUT="$ROOT/test-output/oracle"
 TEMP_OUTPUT="$(mktemp "$OUTPUT/.informative.XXXXXX")"
 cp "$WORK/output/informative.json" "$TEMP_OUTPUT"
-mv -f -- "$TEMP_OUTPUT" "$OUTPUT/informative.json"
-echo "Informative metadata: $OUTPUT/informative.json"
+echo "Informative metadata staged: $OUTPUT/informative.json"
 echo 'PASS: Oracle qualification assertions (cleanup follows)'

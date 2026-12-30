@@ -278,6 +278,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(row.get::<Option<String>>(0)?, None);
     println!("PASS: LONG exact 32003-byte payload and NULL");
 
+    let row = conn.query_row("select payload from native_long where id = :1", &[&3_i32])?;
+    let payload: String = row.get(0)?;
+    assert_eq!(payload, "ñ日😀".repeat(3500));
+    println!(
+        "PASS: LONG exact multibyte payload ({} bytes)",
+        payload.len()
+    );
+
     let expressions = [
         ("AMOUNT", "7"),
         ("STAMP", "SYSDATE"),

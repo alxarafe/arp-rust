@@ -53,6 +53,11 @@ BEGIN
     payload := RPAD('A', 16000, 'A') || RPAD('B', 16000, 'B') || 'END';
     INSERT INTO arp_qualification.native_long VALUES (1, payload);
     INSERT INTO arp_qualification.native_long VALUES (2, NULL);
+    payload := NULL;
+    FOR i IN 1..3500 LOOP
+        payload := payload || TO_CHAR(UNISTR('\00F1\65E5\D83D\DE00'));
+    END LOOP;
+    INSERT INTO arp_qualification.native_long VALUES (3, payload);
     COMMIT;
 END;
 /
