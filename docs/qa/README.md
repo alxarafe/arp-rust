@@ -1,6 +1,6 @@
 # Quality and conformance
 
-No runtime qualification has been completed. Future reports must identify the tested
+No ARP runtime semantic conformance has been demonstrated. Qualification reports must identify the tested
 revision, contract revision, toolchain, database version, scope, results and limitations.
 Native discovery evidence is not proof of execution or cross-runtime conformance.
 
@@ -38,3 +38,24 @@ required. Rebuild the image when the contract pin or Python constraints change.
 GitHub Actions prepares the image and a separate pinned contract checkout before invoking
 the same entry point. Debian package versions and Python package hashes are not pinned;
 the hosted runner is not hermetic. The foundation has no Rust semantic test cases yet.
+
+## Oracle native qualification
+
+Run `bin/check-oracle` after building the development image and pulling the pinned
+Oracle image:
+
+```bash
+docker pull container-registry.oracle.com/database/free@sha256:f5a1791bf5628fd1a97e07584ff5ac5537da5021c23e70f5083f48c8fcd6476e
+bin/check-oracle
+```
+
+The standalone qualification workspace uses oracledb 26.0.0-beta.7 and its own
+lockfile. Dependency fetching requires network access; compilation is offline.
+The server runs on an isolated internal network without published ports, with
+2 CPUs and a 6 GiB memory limit. The temporary schema owner has CREATE SESSION
+only; administrative setup is separate. The runner removes its own resources.
+
+The native discovery experiment passed on Oracle Free 23.26.4.0.0 and Rust
+1.101.0. See the [Oracle qualification evidence](oracle-native-discovery.md) for
+the tested scope, output format, results and remaining limitations.
+The Oracle image is not redistributed.
