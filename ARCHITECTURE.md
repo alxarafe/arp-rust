@@ -37,6 +37,14 @@ The workspace uses resolver 3, edition 2024 and an initial minimum Rust version 
 The unpublished core has no external dependencies and forbids unsafe code through workspace lints.
 Cargo.lock is versioned; builds use locked dependency resolution.
 
+## Contract qualification
+
+`contract.ref` pins the dictionary contract baseline shared by Java and .NET.
+The external checkout must match the pin and contain no local changes or extra files.
+`scripts/check-contract.sh` runs the original normative checks using Git and Python 3.
+It does not establish Rust runtime conformance. No contract files are copied into the workspace.
+LIST/GET and write pins will be introduced only when their capabilities are addressed.
+
 ## Pending decisions
 
-Further crate boundaries, contract pins, Oracle driver, database image and CI are to be qualified in subsequent changes.
+Further crate boundaries, additional contract pins, Oracle driver, database image and CI are to be qualified in subsequent changes.
