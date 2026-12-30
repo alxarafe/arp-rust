@@ -1,0 +1,14 @@
+[package]
+name = "arp-oracle-qualification"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+
+[dependencies]
+oracledb = "=26.0.0-beta.7"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[workspace]

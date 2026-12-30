@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+IMAGE='container-registry.oracle.com/database/free@sha256:f5a1791bf5628fd1a97e07584ff5ac5537da5021c23e70f5083f48c8fcd6476e'
+RUST_IMAGE="${ARP_RUST_IMAGE:-arp-rust-dev:1.101.0}"
+WORK="$(mktemp -d /tmp/arp-oracle.XXXXXX)"
+TOKEN="$(cat /proc/sys/kernel/random/uuid)"
+NETWORK="arp-oracle-net-$TOKEN"
+CONTAINER="arp-oracle-db-$TOKEN"
+PASSWORD="ArpA9${TOKEN//-/}"
+USER_PASSWORD="ArpU8${TOKEN//-/}"
+cleanup() {
+    local status=$?
+    trap - EXIT
+    echo '=== CLEANUP ==='
+    if [[ ${created_container:-0} == 1 ]]; then docker rm -fv "$CONTAINER" || status=1; fi
+    if [[ ${created_network:-0} == 1 ]]; then docker network rm "$NETWORK" || status=1; fi
+    rm -rf -- "$WORK" || status=1
+    exit "$status"
+}
+trap cleanup EXIT
+cd "$ROOT"
+git diff --check
+git status -sb
+docker image inspect "$IMAGE" "$RUST_IMAGE" --format '{{.Id}}'
+cp -R qualification/oracle/. "$WORK/"
+mkdir "$WORK/cargo"
+run_rust() {
+    docker run --rm --pull=never --user "$(id -u):$(id -g)" \
+        -e HOME=/tmp -e CARGO_HOME=/qualification/cargo \
+        -v "$WORK:/qualification" -w /qualification "$@"
+}
+echo '=== FETCH LOCKED DEPENDENCIES ==='
+run_rust "$RUST_IMAGE" cargo fetch --locked
+echo '=== OFFLINE BUILD ==='
+run_rust --network none "$RUST_IMAGE" sh -ec '
+    rustc --version
+    cargo fmt -- --check
+    cargo build --locked --offline
+    cargo clippy --locked --offline -- -D warnings
+'
+echo '=== ISOLATED ORACLE ==='
+docker network create --internal "$NETWORK"
+created_network=1
+docker create --pull=never --name "$CONTAINER" --network "$NETWORK" --network-alias oracle \
+    --cpus=2 --memory=6g --shm-size=1g -e ORACLE_PWD="$PASSWORD" "$IMAGE"
+created_container=1
+docker start "$CONTAINER"
+ready=0
+for attempt in $(seq 1 120); do
+    state="$(docker inspect --format '{{.State.Status}}' "$CONTAINER")"
+    health="$(docker inspect --format '{{.State.Health.Status}}' "$CONTAINER")"
+    echo "$attempt: $state / $health"
+    if [[ $health == healthy ]]; then ready=1; break; fi
+    if [[ $state != running ]]; then break; fi
+    sleep 10
+done
+if [[ $ready != 1 ]]; then echo 'FAIL: Oracle not ready'; exit 1; fi
+echo '=== SCHEMA ==='
+# Supply the temporary password as a SQL*Plus substitution argument without printing it.
+{ printf 'DEFINE 1 = %s\n' "$USER_PASSWORD"; cat "$WORK/schema.sql"; } | \
+    docker exec -i "$CONTAINER" sqlplus -s / as sysdba
+echo '=== QUALIFICATION ==='
+export ARP_ORACLE_USER=ARP_QUALIFICATION ARP_ORACLE_PASSWORD="$USER_PASSWORD"
+export ARP_ORACLE_ADDRESS=oracle:1521/FREEPDB1
+docker run --rm --pull=never --network "$NETWORK" --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp -e ARP_ORACLE_USER -e ARP_ORACLE_PASSWORD -e ARP_ORACLE_ADDRESS \
+    -v "$WORK:/qualification:ro" -w /qualification "$RUST_IMAGE" \
+    ./target/debug/arp-oracle-qualification
+git diff --check
+echo 'PASS: Oracle qualification assertions (cleanup follows)'
