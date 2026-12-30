@@ -28,7 +28,13 @@ Do not infer unsupported semantics or silently discard constraints that affect i
 The exhaustive type inventory and cross-engine comparison precede redesign of the common
 physical contract.
 
+## Development toolchain
+
+Rust 1.101.0 and the Debian 12 base image are pinned. The planned workspace uses
+edition 2024. The development image adds rustfmt and Clippy from the pinned toolchain.
+Cargo builds and dependency locking will be introduced with the workspace.
+
 ## Pending decisions
 
-Toolchain version, Cargo workspace boundaries, contract pins, Oracle driver, database image,
+Cargo workspace boundaries, contract pins, Oracle driver, database image,
 dependency locks and CI are to be qualified in subsequent changes.

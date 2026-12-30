@@ -1,0 +1,5 @@
+FROM rust@sha256:2c873f08f668851095c2df73442a1a3097ba696d5a3ad46b05b52b69cf6b2e19
+
+COPY rust-toolchain.toml /tmp/arp-toolchain/rust-toolchain.toml
+RUN cd /tmp/arp-toolchain && rustup show && cargo fmt --version && cargo clippy --version
+WORKDIR /workspace
