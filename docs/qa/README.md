@@ -1,6 +1,6 @@
 # Quality and conformance
 
-No runtime qualification has been completed. Future reports must identify the tested
+No ARP runtime semantic conformance has been demonstrated. Qualification reports must identify the tested
 revision, contract revision, toolchain, database version, scope, results and limitations.
 Native discovery evidence is not proof of execution or cross-runtime conformance.
 
@@ -55,8 +55,7 @@ The server runs on an isolated internal network without published ports, with
 2 CPUs and a 6 GiB memory limit. The temporary schema owner has CREATE SESSION
 only; administrative setup is separate. The runner removes its own resources.
 
-The earlier connectivity experiment passed on Oracle Free 23.26.4.0.0 and Rust
-1.101.0. The expanded fixture and catalog assertions require execution before
-acceptance. This is native discovery qualification, not an ARP provider or semantic
-conformance test. Default expressions, partition boundaries, RELY, and specialized
-value types require further qualification. The Oracle image is not redistributed.
+The native discovery experiment passed on Oracle Free 23.26.4.0.0 and Rust
+1.101.0. See the [Oracle qualification evidence](oracle-native-discovery.md) for
+the tested scope, output format, results and remaining limitations.
+The Oracle image is not redistributed.

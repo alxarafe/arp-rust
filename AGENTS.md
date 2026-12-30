@@ -17,6 +17,7 @@
 - Maintain README files, documentation indexes, `llms.txt`, changelog and contribution guidance as applicable.
 - Verify documented commands and local links from an independent clean checkout before release. Prefer Docker and locked dependencies; do not alter unrelated resources.
 - Read actual source before documenting behavior. Do not claim unverified features or parity with other runtimes.
+- Maintain relevant README badges consistently across languages. Use actual CI workflows and verified version and license sources; distinguish foundation checks from runtime qualification. Review badges during documentation changes and before release.
 
 ## Rust development
 
